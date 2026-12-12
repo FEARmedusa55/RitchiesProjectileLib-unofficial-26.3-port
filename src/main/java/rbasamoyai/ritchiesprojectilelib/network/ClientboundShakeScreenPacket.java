@@ -1,43 +1,33 @@
 package rbasamoyai.ritchiesprojectilelib.network;
 
-import javax.annotation.Nullable;
-
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import rbasamoyai.ritchiesprojectilelib.EnvExecute;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
+import rbasamoyai.ritchiesprojectilelib.RitchiesProjectileLib;
 import rbasamoyai.ritchiesprojectilelib.effects.screen_shake.ScreenShakeEffect;
 
-public record ClientboundShakeScreenPacket(@Nullable ResourceLocation modHandlerId, ScreenShakeEffect effect) implements RootPacket {
-
-    public ClientboundShakeScreenPacket(FriendlyByteBuf buf) {
-        this(buf.readBoolean() ? buf.readResourceLocation() : null, new ScreenShakeEffect(buf.readVarInt(), buf.readFloat(),
-            buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readDouble(), buf.readDouble(), buf.readDouble()));
-    }
-
-    public ClientboundShakeScreenPacket(ScreenShakeEffect effect) {
-        this(null, effect);
-    }
-
-    @Override
-    public void rootEncode(FriendlyByteBuf buf) {
-        buf.writeBoolean(this.modHandlerId != null);
-        if (this.modHandlerId != null)
-            buf.writeResourceLocation(this.modHandlerId);
-        buf.writeVarInt(this.effect.duration)
-            .writeFloat(this.effect.yawMagnitude)
-            .writeFloat(this.effect.pitchMagnitude)
-            .writeFloat(this.effect.rollMagnitude)
-            .writeFloat(this.effect.yawJitter)
-            .writeFloat(this.effect.pitchJitter)
-            .writeFloat(this.effect.rollJitter)
-            .writeDouble(this.effect.posX)
-            .writeDouble(this.effect.posY)
-            .writeDouble(this.effect.posZ);
-    }
+public record ClientboundShakeScreenPacket(@Nullable Identifier modHandlerId, ScreenShakeEffect effect) implements RootPacket {
+    public static final Type<ClientboundShakeScreenPacket> TYPE = new Type<>(RitchiesProjectileLib.resource("shake_screen"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundShakeScreenPacket> CODEC = StreamCodec.of(
+            (buf, p) -> {
+                buf.writeBoolean(p.modHandlerId != null);
+                if (p.modHandlerId != null) {
+                    buf.writeIdentifier(p.modHandlerId);
+                }
+                ScreenShakeEffect e = p.effect;
+                buf.writeVarInt(e.duration);
+                buf.writeFloat(e.yawMagnitude).writeFloat(e.pitchMagnitude).writeFloat(e.rollMagnitude);
+                buf.writeFloat(e.yawJitter).writeFloat(e.pitchJitter).writeFloat(e.rollJitter);
+                buf.writeDouble(e.posX).writeDouble(e.posY).writeDouble(e.posZ);
+            },
+            buf -> new ClientboundShakeScreenPacket(buf.readBoolean() ? buf.readIdentifier() : null,
+                    new ScreenShakeEffect(buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                            buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readDouble(), buf.readDouble(),
+                            buf.readDouble())));
 
     @Override
-    public void handle() {
-        EnvExecute.executeOnClient(() -> () -> RPLClientHandlers.shakeScreen(this));
+    public Type<ClientboundShakeScreenPacket> type() {
+        return TYPE;
     }
-
 }

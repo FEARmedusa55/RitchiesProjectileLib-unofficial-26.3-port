@@ -1,35 +1,33 @@
 package rbasamoyai.ritchiesprojectilelib.network;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-/*? if >=1.21 {*/import net.minecraft.network.DisconnectionDetails;/*?}*/
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import rbasamoyai.ritchiesprojectilelib.RitchiesProjectileLib;
 import rbasamoyai.ritchiesprojectilelib.effects.screen_shake.RPLScreenShakeHandlerClient;
 import rbasamoyai.ritchiesprojectilelib.projectile_burst.ProjectileBurst;
 
+/** Client only. */
 public class RPLClientHandlers {
+    public static void register() {
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundPreciseMotionSyncPacket.TYPE,
+                (packet, context) -> syncPreciseMotion(packet));
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundShakeScreenPacket.TYPE,
+                (packet, context) -> shakeScreen(packet));
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundSyncBurstSubProjectilesPacket.TYPE,
+                (packet, context) -> addBurstSubProjectileData(packet));
+    }
 
-	public static void checkVersion(ClientboundCheckChannelVersionPacket packet) {
-		if (RPLNetwork.VERSION.equals(packet.serverVersion())) return;
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.getConnection() != null)
-			mc.getConnection().onDisconnect(/*? if >=1.21 {*/new DisconnectionDetails/*?}*/(Component.literal("Ritchie's Projectile Library on the client uses a different network format than the server.")
-					.append(" Please use a matching format.")));
-	}
-
-	public static void syncPreciseMotion(ClientboundPreciseMotionSyncPacket packet) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null) return;
-		Entity entity = mc.level.getEntity(packet.entityId());
-		if (entity == null) return;
-
-		int lerpSteps = packet.lerpSteps();
-		if (lerpSteps < 1) lerpSteps = 3;
-		entity.lerpTo(packet.x(), packet.y(), packet.z(), packet.yRot(), packet.xRot(), lerpSteps/*? if <1.21 {*//*, false*//*?}*/);
-		entity.setDeltaMovement(packet.dx(), packet.dy(), packet.dz());
-		entity.setOnGround(packet.onGround());
-	}
+    public static void syncPreciseMotion(ClientboundPreciseMotionSyncPacket packet) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return;
+        Entity entity = minecraft.level.getEntity(packet.entityId());
+        if (entity == null) return;
+        entity.moveOrInterpolateTo(new Vec3(packet.x(), packet.y(), packet.z()), packet.yRot(), packet.xRot());
+        entity.setDeltaMovement(packet.dx(), packet.dy(), packet.dz());
+        entity.setOnGround(packet.onGround());
+    }
 
     public static void shakeScreen(ClientboundShakeScreenPacket packet) {
         if (packet.modHandlerId() == null) {
@@ -39,16 +37,14 @@ public class RPLClientHandlers {
         }
     }
 
-    public static void addBurstSubProjectileData(ClientboundSyncBurstSubProjectilesPacket pkt) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null)
-            return;
-        Entity entity = mc.level.getEntity(pkt.entityId());
+    public static void addBurstSubProjectileData(ClientboundSyncBurstSubProjectilesPacket packet) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return;
+        Entity entity = minecraft.level.getEntity(packet.entityId());
         if (entity instanceof ProjectileBurst burst) {
-            burst.updateClientData(pkt.age(), pkt.subProjectiles());
+            burst.updateClientData(packet.age(), packet.subProjectiles());
         } else {
-            RitchiesProjectileLib.LOGGER.error("Invalid ClientboundSyncBurstSubProjectilesPacket for non-projectile burst entity: " + entity);
+            RitchiesProjectileLib.LOGGER.error("Burst data for an entity that is not a projectile burst: {}", entity);
         }
     }
-
 }

@@ -1,47 +1,27 @@
 package rbasamoyai.ritchiesprojectilelib.network;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.PacketListener;
-import net.minecraft.server.level.ServerPlayer;
-import rbasamoyai.ritchiesprojectilelib.EnvExecute;
-
-import java.util.concurrent.Executor;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import rbasamoyai.ritchiesprojectilelib.RitchiesProjectileLib;
 
 public record ClientboundPreciseMotionSyncPacket(int entityId, double x, double y, double z, double dx, double dy, double dz,
-												 float yRot, float xRot, boolean onGround, int lerpSteps) implements RootPacket {
+                                                 float yRot, float xRot, boolean onGround, int lerpSteps) implements RootPacket {
+    public static final Type<ClientboundPreciseMotionSyncPacket> TYPE =
+            new Type<>(RitchiesProjectileLib.resource("precise_motion"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundPreciseMotionSyncPacket> CODEC = StreamCodec.of(
+            (buf, p) -> {
+                buf.writeVarInt(p.entityId);
+                buf.writeDouble(p.x).writeDouble(p.y).writeDouble(p.z);
+                buf.writeDouble(p.dx).writeDouble(p.dy).writeDouble(p.dz);
+                buf.writeFloat(p.yRot).writeFloat(p.xRot).writeBoolean(p.onGround);
+                buf.writeVarInt(p.lerpSteps);
+            },
+            buf -> new ClientboundPreciseMotionSyncPacket(buf.readVarInt(), buf.readDouble(), buf.readDouble(),
+                    buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(),
+                    buf.readFloat(), buf.readBoolean(), buf.readVarInt()));
 
-	public ClientboundPreciseMotionSyncPacket(FriendlyByteBuf buf) {
-		this(buf.readVarInt(), // id
-				buf.readDouble(), // x
-				buf.readDouble(), // y
-				buf.readDouble(), // z
-				buf.readDouble(), // dx
-				buf.readDouble(), // dy
-				buf.readDouble(), // dz
-				buf.readFloat(), // yRot
-				buf.readFloat(), // xRot
-				buf.readBoolean(), // onGround
-				buf.readVarInt()); // lerpSteps
-	}
-
-	@Override
-	public void rootEncode(FriendlyByteBuf buf) {
-		buf.writeVarInt(this.entityId)
-		.writeDouble(this.x)
-		.writeDouble(this.y)
-		.writeDouble(this.z)
-		.writeDouble(this.dx)
-		.writeDouble(this.dy)
-		.writeDouble(this.dz)
-		.writeFloat(this.yRot)
-		.writeFloat(this.xRot)
-		.writeBoolean(this.onGround);
-		buf.writeVarInt(this.lerpSteps);
-	}
-
-	@Override
-	public void handle() {
-		EnvExecute.executeOnClient(() -> () -> RPLClientHandlers.syncPreciseMotion(this));
-	}
-
+    @Override
+    public Type<ClientboundPreciseMotionSyncPacket> type() {
+        return TYPE;
+    }
 }

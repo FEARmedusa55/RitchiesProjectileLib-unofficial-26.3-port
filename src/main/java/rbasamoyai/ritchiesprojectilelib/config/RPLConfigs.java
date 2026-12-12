@@ -1,70 +1,64 @@
-//~ RPLConfigs
 package rbasamoyai.ritchiesprojectilelib.config;
 
-import java.util.function.BiConsumer;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.fabricmc.loader.api.FabricLoader;
+import rbasamoyai.ritchiesprojectilelib.RitchiesProjectileLib;
 
-import org.apache.commons.lang3.tuple.Pair;
-
-//? if <1.21.1 {
-/*import net.minecraftforge.common.ModConfigSpec;
-import net.minecraftforge.fml.config.ModConfig;
-*///?} else {
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.fml.config.ModConfig;
-//?}
-
-
+/** Server settings, kept in config/ritchiesprojectilelib.json. */
 public class RPLConfigs {
+    public static class IntValue {
+        private int value;
 
-	public static class Server {
-		public final ModConfigSpec.IntValue maxChunksForceLoaded;
-		public final ModConfigSpec.IntValue maxChunksLoadedEachTick;
-		public final ModConfigSpec.IntValue projectileChunkAge;
-        public final ModConfigSpec.IntValue entityLoadTimeout;
+        private IntValue(int value) {
+            this.value = value;
+        }
 
-		Server(ModConfigSpec.Builder builder) {
-			builder.comment("Server configuration settings for Ritchie's Projectile Library").push("server");
+        public int get() {
+            return value;
+        }
+    }
 
-			maxChunksForceLoaded = builder
-					.comment("The maximum amount of chunks forced to load during a single tick. Set to 0 to force load unlimited chunks.")
-					.translation("ritchiesprojectilelib.configgui.maxChunksForceLoaded")
-					.defineInRange("maxChunksForceLoaded", 64, 0, Integer.MAX_VALUE);
+    public static class Server {
+        /** Most chunks force loaded at once; 0 for no limit. */
+        public final IntValue maxChunksForceLoaded = new IntValue(64);
+        public final IntValue maxChunksLoadedEachTick = new IntValue(32);
+        /** Ticks a chunk stays loaded. */
+        public final IntValue projectileChunkAge = new IntValue(3);
+        /** Ticks to wait for a chunk's entities before giving up. */
+        public final IntValue entityLoadTimeout = new IntValue(10);
+    }
 
-			maxChunksLoadedEachTick = builder
-					.comment("The maximum amount of chunks that can be processed for loading each tick.")
-					.translation("ritchiesprojectilelib.configgui.maxChunksLoadedEachTick")
-					.defineInRange("maxChunksLoadedEachTick", 32, 1, 256);
+    private static final Server SERVER = new Server();
 
-			projectileChunkAge = builder
-					.comment("[in Ticks]", "How long chunks loaded by this mod last for before being unloaded.")
-					.translation("ritchiesprojectilelib.configgui.projectileChunkAge")
-					.defineInRange("projectileChunkAge", 3, 1, 20);
+    public static Server server() {
+        return SERVER;
+    }
 
-            entityLoadTimeout = builder
-                    .comment("[in Ticks]", "How long chunks loaded by this mod last for before being unloaded if they have not yet loaded entities.")
-                    .translation("ritchiesprojectilelib.configgui.entityLoadTimeout")
-                    .defineInRange("entityLoadTimeout", 10, 1, 200);
+    public static void load() {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve(RitchiesProjectileLib.MOD_ID + ".json");
+        try {
+            JsonObject json = Files.exists(file) ? JsonParser.parseString(Files.readString(file)).getAsJsonObject() : new JsonObject();
+            read(json, "maxChunksForceLoaded", SERVER.maxChunksForceLoaded, 0, Integer.MAX_VALUE);
+            read(json, "maxChunksLoadedEachTick", SERVER.maxChunksLoadedEachTick, 1, 256);
+            read(json, "projectileChunkAge", SERVER.projectileChunkAge, 1, 20);
+            read(json, "entityLoadTimeout", SERVER.entityLoadTimeout, 1, 200);
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, new GsonBuilder().setPrettyPrinting().create().toJson(json));
+        } catch (IOException | RuntimeException e) {
+            RitchiesProjectileLib.LOGGER.error("Could not load config {}", file, e);
+        }
+    }
 
-			builder.pop();
-		}
-	}
-
-	private static final ModConfigSpec serverSpec;
-	private static final Server SERVER;
-	static {
-		final Pair<Server, ModConfigSpec> specPair = new ModConfigSpec.Builder().configure(Server::new);
-		serverSpec = specPair.getRight();
-		SERVER = specPair.getLeft();
-	}
-	public static Server server() { return SERVER; }
-	public static void registerConfigs(BiConsumer<ModConfig.Type, ModConfigSpec> cons) {
-		cons.accept(ModConfig.Type.SERVER, serverSpec);
-	}
-
-	public static void onModConfigLoad(ModConfig modConfig) {
-	}
-
-	public static void onModConfigReload(ModConfig modConfig) {
-	}
-
+    private static void read(JsonObject json, String key, IntValue value, int min, int max) {
+        if (json.has(key)) {
+            value.value = Math.clamp(json.get(key).getAsInt(), min, max);
+        } else {
+            json.addProperty(key, value.value);
+        }
+    }
 }

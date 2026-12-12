@@ -1,3 +1,17 @@
+> [!IMPORTANT]
+> **This is an unofficial Minecraft 26.3 (Fabric / Create Fly) port, made with AI.**
+> The porting work (code changes, data conversion and test runs) was done by **Claude**, an AI model by
+> Anthropic, directed by the owner of this repository. Treat the code as AI-written: it has not had a
+> line-by-line human review.
+>
+> It is not made or endorsed by the original authors. Please report problems with this port here, not to them.
+>
+> - **Started from:** [Wagers-of-Industrial-Warfare/RitchiesProjectileLib](https://github.com/Wagers-of-Industrial-Warfare/RitchiesProjectileLib)
+> - **Changes:** rebuilt as a Fabric-only 26.3 mod
+> - **Testing:** builds, and a test server starts with it. Screen shake and projectiles have not been tried in game
+> - **License:** MIT, as before (see `LICENSE`)
+> - **Modified:** December 2026
+
 # Ritchie's Projectile Library
 
 Code reused in multiple projects by rbasamoyai.

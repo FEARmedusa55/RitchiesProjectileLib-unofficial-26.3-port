@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "ritchiesprojectilelib",
+  "version": "${version}",
+  "name": "Ritchie's Projectile Library (unofficial 26.3 port)",
+  "description": "A Minecraft modding library for better projectiles.",
+  "authors": ["rbasamoyai"],
+  "contact": { "sources": "https://github.com/Wagers-of-Industrial-Warfare/RitchiesProjectileLib" },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["rbasamoyai.ritchiesprojectilelib.RitchiesProjectileLib"],
+    "client": ["rbasamoyai.ritchiesprojectilelib.RPLClient"]
+  },
+  "mixins": ["ritchiesprojectilelib.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": ">=26.3- <26.4-",
+    "fabric-api": "*"
+  }
+}
