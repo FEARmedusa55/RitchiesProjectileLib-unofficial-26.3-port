@@ -9,6 +9,7 @@
 > - **Started from:** [Wagers-of-Industrial-Warfare/RitchiesProjectileLib](https://github.com/Wagers-of-Industrial-Warfare/RitchiesProjectileLib)
 > - **Changes:** rebuilt as a Fabric-only 26.3 mod
 > - **Testing:** builds, and a test server starts with it. Screen shake and projectiles have not been tried in game
+> - **Art:** no textures in this port.
 > - **License:** MIT, as before (see `LICENSE`)
 > - **Modified:** December 2026
 
